@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.musta.pressurecooker</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/weightless/MUSTA_DEVELOPMENT/Pressure_Cooker_Database/Pressure Cooker.app/Contents/MacOS/PressureCooker</string>
+    </array>
+    <key>RunAtLoad</key>
+    <false/>
+    <key>KeepAlive</key>
+    <false/>
+    <key>WorkingDirectory</key>
+    <string>/Users/weightless/MUSTA_DEVELOPMENT/Pressure_Cooker_Database</string>
+    <key>StandardErrorPath</key>
+    <string>/tmp/pressure_cooker.err</string>
+    <key>StandardOutPath</key>
+    <string>/tmp/pressure_cooker.out</string>
+</dict>
+</plist>

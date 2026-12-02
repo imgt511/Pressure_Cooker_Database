@@ -1,0 +1,8 @@
+.DS_Store
+__pycache__/
+*.pyc
+.pytest_cache/
+.antigravity/
+Pressure Cooker.app/
+theme_references/
+node_modules/

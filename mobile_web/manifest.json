@@ -1,0 +1,15 @@
+{
+  "name": "Pressure Cooking Times & Ratios",
+  "short_name": "Pressure Cook",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#d9cdb8",
+  "theme_color": "#d9cdb8",
+  "icons": [
+    {
+      "src": "icon_master.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
