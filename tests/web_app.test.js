@@ -345,6 +345,23 @@ describe("Pressure Cooker Mobile/Web App", () => {
     context.calcPress("2");
     context.calcEquals();
     expect(elements.get("calcDisplay").textContent).toBe("50");
+
+    expect(context.parseTimerInput("12")).toBe(720);
+    expect(context.parseTimerInput("12:30")).toBe(750);
+    expect(context.parseTimerInput("1.5")).toBe(90);
+    expect(context.parseTimerInput("bad")).toBeNull();
+
+    context.document.getElementById("ratioAmountInput").value = "250";
+    context.document.getElementById("ratioCustomInput").value = "1.9";
+    context.onCustomRatioInput();
+    expect(context.document.getElementById("ratioSelect").value).toBe("custom");
+    expect(context.computeRatioValues()).toEqual({ liquid: 475, total: 725 });
+    expect(elements.get("ratioResult").textContent).toBe("💧 Liquid: 475 • 🥣 Total: 725");
+
+    context.setCalcTab("ratio");
+    context.minimizeCalcModal();
+    expect(elements.get("miniCalcPill").style.display).toBe("inline-flex");
+    expect(elements.get("miniCalcPill").textContent).toBe("💧 475 • Total: 725");
   });
 
   it("contains responsive background, cooker modal, scroll arrows, root TV scaling, and no legacy innerHTML clears", () => {

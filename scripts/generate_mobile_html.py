@@ -1205,11 +1205,44 @@ def main():
       text-align: center;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.03em;
-      margin: 14px 0;
+      margin: 14px 0 4px;
       color: var(--text-main);
+      cursor: pointer;
+      border-radius: 10px;
+      padding: 4px 10px;
+      transition: background 0.15s ease;
+    }}
+    .timer-display:hover {{
+      background: rgba(128, 128, 128, 0.12);
     }}
     .timer-display.done {{
       color: var(--accent-theme);
+    }}
+    .timer-hint {{
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      margin-bottom: 12px;
+    }}
+    .timer-edit-input {{
+      display: none;
+      width: 180px;
+      margin: 14px auto 4px;
+      font-size: 2.4rem;
+      font-weight: 800;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      background: var(--bg-deep);
+      border: 2px solid var(--accent-theme);
+      border-radius: 10px;
+      color: var(--text-main);
+      padding: 4px 10px;
+      outline: none;
+      font-family: inherit;
+    }}
+    .mini-calc-pill {{
+      right: auto;
+      left: 16px;
     }}
     .timer-adj-row, .timer-ctrl-row {{
       display: flex;
@@ -1524,7 +1557,9 @@ def main():
     <div class="modal-card" style="max-width: 400px;" onclick="event.stopPropagation()">
       <button class="modal-close-btn" onclick="closeTimerModal()">✕</button>
       <div class="modal-title">⏱️ Kitchen Timer</div>
-      <div id="timerDisplay" class="timer-display">05:00</div>
+      <div id="timerDisplay" class="timer-display" onclick="startTimerEdit()" title="Click to type time (e.g. 12 or 12:30)">05:00</div>
+      <input id="timerEditInput" type="text" class="timer-edit-input" placeholder="12 or 12:30" onkeydown="onTimerEditKey(event)" onblur="commitTimerEdit()" aria-label="Enter timer minutes or MM:SS">
+      <div class="timer-hint">Click time above to type minutes or MM:SS</div>
       <div class="timer-adj-row">
         <button type="button" class="timer-adj-btn" onclick="adjustTimer(-60)">-1m</button>
         <button type="button" class="timer-adj-btn" onclick="adjustTimer(60)">+1m</button>
@@ -1577,7 +1612,7 @@ def main():
           <label style="font-size: 0.82rem; font-weight: 700; display: block; margin-bottom: 6px;">Dry Ingredient Amount (ml, g, or cups):</label>
           <div class="custom-cooker-row" style="margin-top: 0;">
             <input id="ratioAmountInput" type="number" step="any" min="0" value="250" class="custom-cooker-input" style="flex: 1;" oninput="updateRatioScaler()">
-            <select id="ratioSelect" class="custom-cooker-input" onchange="updateRatioScaler()" aria-label="Liquid to dry ratio">
+            <select id="ratioSelect" class="custom-cooker-input" onchange="onRatioSelectChange()" aria-label="Liquid to dry ratio">
               <option value="1">1:1</option>
               <option value="1.25">1.25:1</option>
               <option value="1.5">1.5:1</option>
@@ -1586,13 +1621,22 @@ def main():
               <option value="2.5">2.5:1</option>
               <option value="3">3:1</option>
               <option value="4">4:1</option>
+              <option value="custom">Custom...</option>
             </select>
           </div>
-          <div id="ratioResult" class="ratio-result">💧 Liquid needed: 500</div>
+          <div class="custom-cooker-row" style="margin-top: 8px;">
+            <label for="ratioCustomInput" style="font-size: 0.8rem; font-weight: 700; color: var(--text-dim);">Custom 1 :</label>
+            <input id="ratioCustomInput" type="number" step="any" min="0" class="custom-cooker-input" style="width: 110px;" placeholder="e.g. 1.9" oninput="onCustomRatioInput()">
+          </div>
+          <div id="ratioResult" class="ratio-result">💧 Liquid: 500 • 🥣 Total: 750</div>
         </div>
+      </div>
+      <div class="timer-ctrl-row" style="margin-top: 12px; margin-bottom: 0;">
+        <button type="button" class="timer-adj-btn" onclick="minimizeCalcModal()">🗕 Minimize</button>
       </div>
     </div>
   </div>
+  <button type="button" id="miniCalcPill" class="mini-timer-pill mini-calc-pill" onclick="openCalcModal()" title="Open Calculator & Ratio Scaler">💧 500 • Total: 750</button>
 
   <!-- Cooker Calibration Modal -->
   <div id="cooker-modal" class="modal-backdrop" onclick="onCookerBackdropClick(event)">
@@ -2365,12 +2409,86 @@ def main():
       if (e.target.id === "timer-modal") closeTimerModal();
     }}
 
+    function parseTimerInput(str) {{
+      const s = String(str || "").trim();
+      if (!s) return null;
+      if (s.includes(":")) {{
+        const parts = s.split(":");
+        if (parts.length !== 2) return null;
+        const m = parseInt(parts[0], 10);
+        const sec = parseInt(parts[1], 10);
+        if (!Number.isFinite(m) || !Number.isFinite(sec) || m < 0 || sec < 0 || sec > 59) return null;
+        return m * 60 + sec;
+      }}
+      const mins = parseFloat(s);
+      if (!Number.isFinite(mins) || mins < 0) return null;
+      return Math.round(mins * 60);
+    }}
+
+    function startTimerEdit() {{
+      if (timerInterval !== null) {{
+        clearInterval(timerInterval);
+        timerInterval = null;
+        updateTimerUI();
+      }}
+      const disp = document.getElementById("timerDisplay");
+      const inp = document.getElementById("timerEditInput");
+      if (!disp || !inp) return;
+      inp.value = formatTimerMMSS(timerSeconds);
+      disp.style.display = "none";
+      inp.style.display = "block";
+      inp.focus();
+      if (typeof inp.select === "function") inp.select();
+    }}
+
+    function commitTimerEdit() {{
+      const disp = document.getElementById("timerDisplay");
+      const inp = document.getElementById("timerEditInput");
+      if (!disp || !inp || inp.style.display === "none") return;
+      const parsed = parseTimerInput(inp.value);
+      if (parsed !== null) timerSeconds = parsed;
+      inp.style.display = "none";
+      disp.style.display = "block";
+      updateTimerUI();
+    }}
+
+    function onTimerEditKey(e) {{
+      if (e.key === "Enter") {{
+        e.preventDefault();
+        commitTimerEdit();
+      }} else if (e.key === "Escape") {{
+        const disp = document.getElementById("timerDisplay");
+        const inp = document.getElementById("timerEditInput");
+        if (inp) inp.style.display = "none";
+        if (disp) disp.style.display = "block";
+      }}
+    }}
+
     // Built-in Kitchen Calculator & Ratio Scaler
     let calcExpr = "0";
+    let activeCalcTab = "calc";
+    let calcMinimized = false;
+
+    function updateMiniCalcPill() {{
+      const pill = document.getElementById("miniCalcPill");
+      if (!pill) return;
+      if (!calcMinimized) {{
+        pill.style.display = "none";
+        return;
+      }}
+      if (activeCalcTab === "ratio") {{
+        const res = computeRatioValues();
+        pill.textContent = res ? `💧 ${{res.liquid}} • Total: ${{res.total}}` : "💧 Ratio Scaler";
+      }} else {{
+        pill.textContent = `🧮 ${{calcExpr}}`;
+      }}
+      pill.style.display = "inline-flex";
+    }}
 
     function updateCalcDisplay() {{
       const d = document.getElementById("calcDisplay");
       if (d) d.textContent = calcExpr;
+      updateMiniCalcPill();
     }}
 
     function calcClear() {{
@@ -2441,35 +2559,76 @@ def main():
     }}
 
     function setCalcTab(tab) {{
-      const isCalc = tab === "calc";
+      activeCalcTab = tab === "ratio" ? "ratio" : "calc";
+      const isCalc = activeCalcTab === "calc";
       document.getElementById("calcTabPanel").style.display = isCalc ? "block" : "none";
       document.getElementById("ratioTabPanel").style.display = isCalc ? "none" : "block";
       document.getElementById("tabCalcBtn").classList.toggle("active", isCalc);
       document.getElementById("tabRatioBtn").classList.toggle("active", !isCalc);
       if (!isCalc) updateRatioScaler();
+      updateMiniCalcPill();
+    }}
+
+    function onRatioSelectChange() {{
+      const sel = document.getElementById("ratioSelect");
+      const customInp = document.getElementById("ratioCustomInput");
+      if (sel && sel.value !== "custom" && customInp) {{
+        customInp.value = "";
+      }}
+      updateRatioScaler();
+    }}
+
+    function onCustomRatioInput() {{
+      const sel = document.getElementById("ratioSelect");
+      const customInp = document.getElementById("ratioCustomInput");
+      if (sel && customInp && customInp.value.trim() !== "") {{
+        sel.value = "custom";
+      }}
+      updateRatioScaler();
+    }}
+
+    function computeRatioValues() {{
+      const amt = parseFloat((document.getElementById("ratioAmountInput") || {{}}).value);
+      const selVal = (document.getElementById("ratioSelect") || {{}}).value;
+      const customVal = (document.getElementById("ratioCustomInput") || {{}}).value;
+      const ratio = selVal === "custom" ? parseFloat(customVal) : parseFloat(selVal);
+      if (!Number.isFinite(amt) || amt < 0 || !Number.isFinite(ratio) || ratio < 0) return null;
+      const liquid = Math.round(amt * ratio * 100) / 100;
+      const total = Math.round((amt + liquid) * 100) / 100;
+      return {{ liquid, total }};
     }}
 
     function updateRatioScaler() {{
-      const amt = parseFloat((document.getElementById("ratioAmountInput") || {{}}).value);
-      const ratio = parseFloat((document.getElementById("ratioSelect") || {{}}).value);
       const out = document.getElementById("ratioResult");
       if (!out) return;
-      if (!Number.isFinite(amt) || amt < 0 || !Number.isFinite(ratio)) {{
-        out.textContent = "💧 Liquid needed: —";
+      const res = computeRatioValues();
+      if (!res) {{
+        out.textContent = "💧 Liquid: — • 🥣 Total: —";
+        updateMiniCalcPill();
         return;
       }}
-      const total = Math.round(amt * ratio * 100) / 100;
-      out.textContent = `💧 Liquid needed: ${{total}}`;
+      out.textContent = `💧 Liquid: ${{res.liquid}} • 🥣 Total: ${{res.total}}`;
+      updateMiniCalcPill();
     }}
 
     function openCalcModal() {{
+      calcMinimized = false;
       updateCalcDisplay();
       updateRatioScaler();
+      updateMiniCalcPill();
       document.getElementById("calc-modal").style.display = "flex";
     }}
 
     function closeCalcModal() {{
+      calcMinimized = false;
       document.getElementById("calc-modal").style.display = "none";
+      updateMiniCalcPill();
+    }}
+
+    function minimizeCalcModal() {{
+      calcMinimized = true;
+      document.getElementById("calc-modal").style.display = "none";
+      updateMiniCalcPill();
     }}
 
     function onCalcBackdropClick(e) {{
