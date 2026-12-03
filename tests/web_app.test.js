@@ -361,7 +361,9 @@ describe("Pressure Cooker Mobile/Web App", () => {
     context.setCalcTab("ratio");
     context.minimizeCalcModal();
     expect(elements.get("miniCalcPill").style.display).toBe("inline-flex");
-    expect(elements.get("miniCalcPill").textContent).toBe("💧 475 • Total: 725");
+    expect(elements.get("miniCalcBtn").textContent).toBe("💧 475 • Total: 725");
+    context.dismissMiniCalc();
+    expect(elements.get("miniCalcPill").style.display).toBe("none");
   });
 
   it("contains responsive background, cooker modal, scroll arrows, root TV scaling, and no legacy innerHTML clears", () => {

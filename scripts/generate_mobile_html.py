@@ -1240,10 +1240,6 @@ def main():
       outline: none;
       font-family: inherit;
     }}
-    .mini-calc-pill {{
-      right: auto;
-      left: 16px;
-    }}
     .timer-adj-row, .timer-ctrl-row {{
       display: flex;
       gap: 8px;
@@ -1272,18 +1268,51 @@ def main():
       z-index: 9998;
       display: none;
       align-items: center;
-      gap: 8px;
-      padding: 10px 16px;
+      gap: 6px;
+      padding: 6px 8px 6px 14px;
       border-radius: 999px;
       background: var(--bg-card);
       border: 2px solid var(--accent-theme);
       color: var(--text-main);
-      font-weight: 800;
-      font-size: 0.95rem;
-      font-variant-numeric: tabular-nums;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+      width: auto;
+      max-width: calc(100vw - 32px);
+    }}
+    .mini-calc-pill {{
+      right: auto;
+      left: 16px;
+    }}
+    .mini-pill-main {{
+      background: transparent;
+      border: none;
+      color: inherit;
+      font-weight: 800;
+      font-size: 0.92rem;
+      font-variant-numeric: tabular-nums;
       cursor: pointer;
       font-family: inherit;
+      padding: 2px 4px;
+      white-space: nowrap;
+    }}
+    .mini-pill-close {{
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(128, 128, 128, 0.22);
+      color: inherit;
+      font-size: 0.78rem;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }}
+    .mini-pill-close:hover {{
+      background: var(--accent-theme);
+      color: #fff;
     }}
     .calc-display {{
       background: var(--bg-deep);
@@ -1572,7 +1601,10 @@ def main():
       </div>
     </div>
   </div>
-  <button type="button" id="miniTimerPill" class="mini-timer-pill" onclick="openTimerModal()" title="Open Kitchen Timer">⏱️ 05:00</button>
+  <div id="miniTimerPill" class="mini-timer-pill">
+    <button type="button" id="miniTimerBtn" class="mini-pill-main" onclick="openTimerModal()" title="Open Kitchen Timer">⏱️ 05:00</button>
+    <button type="button" class="mini-pill-close" onclick="dismissMiniTimer()" aria-label="Close timer" title="Close timer">✕</button>
+  </div>
 
   <!-- Built-in Calculator & Ratio Scaler Modal -->
   <div id="calc-modal" class="modal-backdrop" onclick="onCalcBackdropClick(event)">
@@ -1636,7 +1668,10 @@ def main():
       </div>
     </div>
   </div>
-  <button type="button" id="miniCalcPill" class="mini-timer-pill mini-calc-pill" onclick="openCalcModal()" title="Open Calculator & Ratio Scaler">💧 500 • Total: 750</button>
+  <div id="miniCalcPill" class="mini-timer-pill mini-calc-pill">
+    <button type="button" id="miniCalcBtn" class="mini-pill-main" onclick="openCalcModal()" title="Open Calculator & Ratio Scaler">💧 500 • Total: 750</button>
+    <button type="button" class="mini-pill-close" onclick="dismissMiniCalc()" aria-label="Close calculator" title="Close calculator">✕</button>
+  </div>
 
   <!-- Cooker Calibration Modal -->
   <div id="cooker-modal" class="modal-backdrop" onclick="onCookerBackdropClick(event)">
@@ -2342,10 +2377,18 @@ def main():
       const startBtn = document.getElementById("timerStartBtn");
       if (startBtn) startBtn.textContent = timerInterval !== null ? "⏸ Pause" : "▶ Start";
       const pill = document.getElementById("miniTimerPill");
-      if (pill) {{
-        pill.textContent = `⏱️ ${{txt}}`;
-        pill.style.display = timerMinimized ? "inline-flex" : "none";
+      const pillBtn = document.getElementById("miniTimerBtn");
+      if (pillBtn) pillBtn.textContent = `⏱️ ${{txt}}`;
+      if (pill) pill.style.display = timerMinimized ? "inline-flex" : "none";
+    }}
+
+    function dismissMiniTimer() {{
+      if (timerInterval !== null) {{
+        clearInterval(timerInterval);
+        timerInterval = null;
       }}
+      timerMinimized = false;
+      updateTimerUI();
     }}
 
     function adjustTimer(deltaSec) {{
@@ -2471,18 +2514,26 @@ def main():
 
     function updateMiniCalcPill() {{
       const pill = document.getElementById("miniCalcPill");
+      const pillBtn = document.getElementById("miniCalcBtn");
       if (!pill) return;
       if (!calcMinimized) {{
         pill.style.display = "none";
         return;
       }}
-      if (activeCalcTab === "ratio") {{
-        const res = computeRatioValues();
-        pill.textContent = res ? `💧 ${{res.liquid}} • Total: ${{res.total}}` : "💧 Ratio Scaler";
-      }} else {{
-        pill.textContent = `🧮 ${{calcExpr}}`;
+      if (pillBtn) {{
+        if (activeCalcTab === "ratio") {{
+          const res = computeRatioValues();
+          pillBtn.textContent = res ? `💧 ${{res.liquid}} • Total: ${{res.total}}` : "💧 Ratio Scaler";
+        }} else {{
+          pillBtn.textContent = `🧮 ${{calcExpr}}`;
+        }}
       }}
       pill.style.display = "inline-flex";
+    }}
+
+    function dismissMiniCalc() {{
+      calcMinimized = false;
+      updateMiniCalcPill();
     }}
 
     function updateCalcDisplay() {{
