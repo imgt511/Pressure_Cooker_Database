@@ -23,7 +23,7 @@ elif os.path.exists(DEFAULT_PROJECT_DIR):
 else:
     PROJECT_DIR = parent_dir
 
-HTML_PATH = os.path.join(PROJECT_DIR, "👁️_PRESSURE_COOKER.html")
+HTML_PATH = os.path.join(PROJECT_DIR, "index.html")
 DB_PATH = os.path.join(PROJECT_DIR, "cooking_times.db")
 
 class PressureCookerHandler(http.server.SimpleHTTPRequestHandler):

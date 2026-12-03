@@ -1,5 +1,5 @@
-Last session: 2026-12-02
+Last session: 2026-12-03
 Tool used: Antigravity
-Status: Removed the results-meta bar ("Showing X of 411 ingredients" and star/note text) and added a zero-height 📝 icon cue inside each row's notes cell in mobile_web/index.html & index.html. Verified pytest (21 passed) and vitest (11 passed).
-Next step: Preview phone & tablet sizes in Chrome or deploy to GitHub Pages when ready.
+Status: Merged unified Autumn Garden web app into Pressure Cooker.app (scripts/server.py now serves index.html on port 8997, synced to /Applications/Pressure Cooker.app, with automatic SQLite /api/notes sync on localhost and 100%/125%/155% text scaling). Verified pytest (21 passed) and vitest (11 passed).
+Next step: Click Pressure Cooker.app (or reload http://127.0.0.1:8997) to use the unified app.
 Open issues: None

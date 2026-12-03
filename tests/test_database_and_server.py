@@ -202,11 +202,12 @@ def test_server_health_search_notes_and_mobile_web(isolated_handler):
     assert status == 200
     assert "test_buckwheat" not in json.loads(body)
 
-    # /mobile_web/index.html
-    status, body = isolated_handler("GET", "/mobile_web/index.html")
-    assert status == 200
-    assert 'data-theme-mode="autumn"' in body
-    assert "assets/autumn_bg_wide.webp" in body
+    # / and /mobile_web/index.html both serve the unified Autumn Garden app
+    for route in ("/", "/mobile_web/index.html"):
+        status, body = isolated_handler("GET", route)
+        assert status == 200
+        assert 'data-theme-mode="autumn"' in body
+        assert "assets/autumn_bg_wide.webp" in body
 
 
 # ---------------------------------------------------------------------------
@@ -220,7 +221,7 @@ def test_generated_html_and_webp_assets_are_in_sync():
     for marker in (
         'id="cooker-modal"',
         'id="autumnOpacitySlider"',
-        'id="btnScale140"',
+        'id="btnScale155"',
         'id="catScrollRight"',
         'id="tierStovetopBtn"',
         'id="tierElectricBtn"',

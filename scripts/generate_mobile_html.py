@@ -1326,8 +1326,8 @@ def main():
           <span>🔠 Text Size</span>
           <div class="mode-toggle-group" id="textScaleGroup">
             <button type="button" class="theme-mode-btn active" id="btnScale100" onclick="setTextScale(1.0)">A 100%</button>
-            <button type="button" class="theme-mode-btn" id="btnScale120" onclick="setTextScale(1.2)">A+ 120%</button>
-            <button type="button" class="theme-mode-btn" id="btnScale140" onclick="setTextScale(1.4)">A++ 140%</button>
+            <button type="button" class="theme-mode-btn" id="btnScale125" onclick="setTextScale(1.25)">A+ 125%</button>
+            <button type="button" class="theme-mode-btn" id="btnScale155" onclick="setTextScale(1.55)">A++ 155%</button>
           </div>
         </div>
         <div class="opacity-control" id="autumnOpacityWrap">
@@ -1543,7 +1543,7 @@ def main():
     let autumnMotionEnabled = localStorage.getItem("pc_autumn_motion") !== "off";
     let autumnOpacityPct = Math.min(98, Math.max(45, parseInt(localStorage.getItem("pc_autumn_opacity") || "84", 10) || 84));
     const _savedScale = parseFloat(localStorage.getItem("pc_text_scale") || "1");
-    let currentTextScale = [1.0, 1.2, 1.4].includes(_savedScale) ? _savedScale : 1.0;
+    let currentTextScale = [1.0, 1.25, 1.55].includes(_savedScale) ? _savedScale : 1.0;
 
     const reducedMotionQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
     let autumnAnimFrame = null;
@@ -1759,7 +1759,7 @@ def main():
 
     function setTextScale(scale) {{
       const s = parseFloat(scale);
-      currentTextScale = [1.0, 1.2, 1.4].includes(s) ? s : 1.0;
+      currentTextScale = [1.0, 1.25, 1.55].includes(s) ? s : 1.0;
       try {{ localStorage.setItem("pc_text_scale", String(currentTextScale)); }} catch(e) {{}}
       document.documentElement.style.fontSize = `${{Math.round(16 * currentTextScale * 10) / 10}}px`;
       const activeScaleId = "btnScale" + Math.round(currentTextScale * 100);
@@ -2090,6 +2090,37 @@ def main():
     function onModalBackdropClick(e) {{
       if (e.target.id === "note-modal") closeNoteModal();
     }}
+    function isLocalServer() {{
+      try {{
+        const h = window.location && window.location.hostname;
+        return h === "127.0.0.1" || h === "localhost";
+      }} catch(e) {{
+        return false;
+      }}
+    }}
+
+    function syncNoteToLocalServer(itemId, note) {{
+      if (!isLocalServer() || typeof fetch !== "function") return;
+      fetch("/api/notes", {{
+        method: "POST",
+        headers: {{ "Content-Type": "application/json" }},
+        body: JSON.stringify({{ item_id: itemId, note: note }})
+      }}).catch(() => {{}});
+    }}
+
+    function syncNotesFromLocalServer() {{
+      if (!isLocalServer() || typeof fetch !== "function") return;
+      fetch("/api/notes")
+        .then(r => r.ok ? r.json() : null)
+        .then(serverNotes => {{
+          if (!serverNotes || typeof serverNotes !== "object") return;
+          userNotes = {{ ...userNotes, ...serverNotes }};
+          try {{ localStorage.setItem("pc_user_notes", JSON.stringify(userNotes)); }} catch(e) {{}}
+          render();
+        }})
+        .catch(() => {{}});
+    }}
+
     function saveCurrentNote() {{
       if (!currentModalItem) return;
       const itemId = getItemId(currentModalItem);
@@ -2100,6 +2131,7 @@ def main():
         delete userNotes[itemId];
       }}
       try {{ localStorage.setItem("pc_user_notes", JSON.stringify(userNotes)); }} catch(e) {{}}
+      syncNoteToLocalServer(itemId, val);
       closeNoteModal();
       render();
     }}
@@ -2108,6 +2140,7 @@ def main():
       const itemId = getItemId(currentModalItem);
       delete userNotes[itemId];
       try {{ localStorage.setItem("pc_user_notes", JSON.stringify(userNotes)); }} catch(e) {{}}
+      syncNoteToLocalServer(itemId, "");
       closeNoteModal();
       render();
     }}
@@ -2257,6 +2290,7 @@ def main():
     buildSwatchesBar();
     applyTheme();
     render();
+    syncNotesFromLocalServer();
   </script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 # Pressure Cooker Website — To-Do List
 
 ## 1. Sister's Hosted Website (`mobile_web/index.html` & `index.html`)
-- [ ] **Deploy to GitHub Pages**: Publish the static iPad/mobile web app for zero-cost hosting.
+- [x] **Deploy to GitHub Pages**: Published at `https://imgt511.github.io/Pressure_Cooker_Database/`.
 - [x] **Visual Theme Experiment — "To Autumn" Painterly Background**:
   - **Implemented**: Option C ("Autumn Garden" default theme) in `scripts/generate_mobile_html.py` -> `mobile_web/index.html` and `index.html`, with `assets/autumn_bg_wide.webp` (190 KB) and `assets/autumn_bg_portrait.webp` (213 KB) plus toggleable drifting leaves.
   - **Source Reference**: `https://youtu.be/R0rXSJmymTc?t=863` (14:23–16:23, *To Autumn* — John Keats 1819).

@@ -97,7 +97,7 @@ function loadMobileAppContext({ stored = {}, reducedMotion = false } = {}) {
 
   const modeBtnIds = ["btnModeAutumn", "btnModeDark", "btnModeOled", "btnModeLight"];
   const modeButtons = modeBtnIds.map((id) => getEl(id));
-  const scaleBtnIds = ["btnScale100", "btnScale120", "btnScale140"];
+  const scaleBtnIds = ["btnScale100", "btnScale125", "btnScale155"];
   const scaleButtons = scaleBtnIds.map((id) => getEl(id));
 
   const mockDocument = {
@@ -310,14 +310,14 @@ describe("Pressure Cooker Mobile/Web App", () => {
     context.setAutumnOpacity(120);
     expect(docElement.style.getPropertyValue("--autumn-card-alpha")).toBe("0.98");
 
-    context.setTextScale(1.2);
-    expect(docElement.style.fontSize).toBe("19.2px");
-    expect(store.get("pc_text_scale")).toBe("1.2");
-    expect(elements.get("btnScale120").classList.contains("active")).toBe(true);
+    context.setTextScale(1.25);
+    expect(docElement.style.fontSize).toBe("20px");
+    expect(store.get("pc_text_scale")).toBe("1.25");
+    expect(elements.get("btnScale125").classList.contains("active")).toBe(true);
 
-    context.setTextScale(1.4);
-    expect(docElement.style.fontSize).toBe("22.4px");
-    expect(elements.get("btnScale140").classList.contains("active")).toBe(true);
+    context.setTextScale(1.55);
+    expect(docElement.style.fontSize).toBe("24.8px");
+    expect(elements.get("btnScale155").classList.contains("active")).toBe(true);
 
     context.setThemeMode("dark");
     expect(elements.get("autumnOpacityWrap").style.display).toBe("none");
@@ -333,7 +333,7 @@ describe("Pressure Cooker Mobile/Web App", () => {
     expect(mobileHtml).toContain('fetchpriority="high"');
     expect(mobileHtml).toContain('id="cooker-modal"');
     expect(mobileHtml).toContain('id="autumnOpacitySlider"');
-    expect(mobileHtml).toContain('id="btnScale140"');
+    expect(mobileHtml).toContain('id="btnScale155"');
     expect(mobileHtml).toContain('id="catScrollLeft"');
     expect(mobileHtml).toContain('id="catScrollRight"');
     expect(mobileHtml).not.toMatch(/id="btnAutumnMotion"[^>]*aria-pressed/);
