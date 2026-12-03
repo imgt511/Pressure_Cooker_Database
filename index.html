@@ -224,8 +224,17 @@
     html[data-theme-mode="autumn"] .alt-card,
     html[data-theme-mode="autumn"] .cooker-card,
     html[data-theme-mode="autumn"] .custom-cooker-box,
-    html[data-theme-mode="autumn"] .custom-cooker-input {
+    html[data-theme-mode="autumn"] .custom-cooker-input,
+    html[data-theme-mode="autumn"] .calc-display,
+    html[data-theme-mode="autumn"] .calc-btn,
+    html[data-theme-mode="autumn"] .ratio-scaler-box {
       background: rgba(244, 236, 218, 0.88);
+      color: #231c15;
+    }
+    html[data-theme-mode="autumn"] .mini-timer-pill {
+      background: rgba(252, 248, 238, 0.96);
+      color: #231c15;
+      border-color: var(--accent-theme);
     }
     html[data-theme-mode="autumn"] .cat-scroll-btn {
       background: rgba(252, 248, 238, var(--autumn-card-alpha, 0.84));
@@ -1165,6 +1174,114 @@
       min-height: 1em;
     }
 
+    /* Built-in Kitchen Timer & Calculator */
+    .timer-display {
+      font-size: 3.1rem;
+      font-weight: 800;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.03em;
+      margin: 14px 0;
+      color: var(--text-main);
+    }
+    .timer-display.done {
+      color: var(--accent-theme);
+    }
+    .timer-adj-row, .timer-ctrl-row {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .timer-adj-btn {
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .timer-adj-btn:hover {
+      border-color: var(--accent-theme);
+    }
+    .mini-timer-pill {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 9998;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 2px solid var(--accent-theme);
+      color: var(--text-main);
+      font-weight: 800;
+      font-size: 0.95rem;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .calc-display {
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 1.75rem;
+      font-weight: 800;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      margin: 12px 0;
+      overflow-x: auto;
+      min-height: 54px;
+    }
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .calc-btn {
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 13px 8px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .calc-btn:hover {
+      border-color: var(--accent-theme);
+    }
+    .calc-btn.op {
+      color: var(--accent-theme);
+    }
+    .calc-btn.eq {
+      background: var(--accent-theme);
+      border-color: var(--accent-theme);
+      color: #fff;
+    }
+    .ratio-scaler-box {
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 12px;
+    }
+    .ratio-result {
+      margin-top: 12px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--accent-theme);
+    }
+
     /* App Footer & Attribution */
     .app-footer {
       margin-top: 32px;
@@ -1266,12 +1383,12 @@
       </div>
 
       <div class="top-actions">
-        <a href="https://www.google.com/search?q=timer" target="_blank" rel="noopener noreferrer" class="tool-link-btn" title="Open Google Timer">
+        <button type="button" class="tool-link-btn" onclick="openTimerModal()" title="Open Built-in Kitchen Timer">
           ⏱️ Timer
-        </a>
-        <a href="https://www.google.com/search?q=calculator" target="_blank" rel="noopener noreferrer" class="tool-link-btn" title="Open Google Calculator">
+        </button>
+        <button type="button" class="tool-link-btn" onclick="openCalcModal()" title="Open Built-in Calculator & Ratio Scaler">
           🧮 Calculator
-        </a>
+        </button>
         <button id="wakeLockBtn" class="tool-link-btn" onclick="toggleScreenWakeLock()" title="Keep screen awake">
           💡 Keep Awake
         </button>
@@ -1376,6 +1493,81 @@
         </div>
       </div>
     </footer>
+  </div>
+
+  <!-- Built-in Kitchen Timer Modal -->
+  <div id="timer-modal" class="modal-backdrop" onclick="onTimerBackdropClick(event)">
+    <div class="modal-card" style="max-width: 400px;" onclick="event.stopPropagation()">
+      <button class="modal-close-btn" onclick="closeTimerModal()">✕</button>
+      <div class="modal-title">⏱️ Kitchen Timer</div>
+      <div id="timerDisplay" class="timer-display">05:00</div>
+      <div class="timer-adj-row">
+        <button type="button" class="timer-adj-btn" onclick="adjustTimer(-60)">-1m</button>
+        <button type="button" class="timer-adj-btn" onclick="adjustTimer(60)">+1m</button>
+        <button type="button" class="timer-adj-btn" onclick="adjustTimer(300)">+5m</button>
+      </div>
+      <div class="timer-ctrl-row">
+        <button type="button" id="timerStartBtn" class="btn-save-note" onclick="toggleTimerRun()">▶ Start</button>
+        <button type="button" class="timer-adj-btn" onclick="resetTimer()">↺ Reset</button>
+        <button type="button" class="timer-adj-btn" onclick="minimizeTimerModal()">🗕 Minimize</button>
+      </div>
+    </div>
+  </div>
+  <button type="button" id="miniTimerPill" class="mini-timer-pill" onclick="openTimerModal()" title="Open Kitchen Timer">⏱️ 05:00</button>
+
+  <!-- Built-in Calculator & Ratio Scaler Modal -->
+  <div id="calc-modal" class="modal-backdrop" onclick="onCalcBackdropClick(event)">
+    <div class="modal-card" style="max-width: 380px;" onclick="event.stopPropagation()">
+      <button class="modal-close-btn" onclick="closeCalcModal()">✕</button>
+      <div class="modal-title">🧮 Kitchen Calculator</div>
+      <div class="mode-toggle-group" style="margin-top: 10px;">
+        <button type="button" id="tabCalcBtn" class="theme-mode-btn active" onclick="setCalcTab('calc')">Calculator</button>
+        <button type="button" id="tabRatioBtn" class="theme-mode-btn" onclick="setCalcTab('ratio')">💧 Ratio Scaler</button>
+      </div>
+      <div id="calcTabPanel">
+        <div id="calcDisplay" class="calc-display">0</div>
+        <div class="calc-grid">
+          <button type="button" class="calc-btn op" onclick="calcClear()">C</button>
+          <button type="button" class="calc-btn op" onclick="calcBack()">⌫</button>
+          <button type="button" class="calc-btn op" onclick="calcPress('/')">÷</button>
+          <button type="button" class="calc-btn op" onclick="calcPress('*')">×</button>
+          <button type="button" class="calc-btn" onclick="calcPress('7')">7</button>
+          <button type="button" class="calc-btn" onclick="calcPress('8')">8</button>
+          <button type="button" class="calc-btn" onclick="calcPress('9')">9</button>
+          <button type="button" class="calc-btn op" onclick="calcPress('-')">−</button>
+          <button type="button" class="calc-btn" onclick="calcPress('4')">4</button>
+          <button type="button" class="calc-btn" onclick="calcPress('5')">5</button>
+          <button type="button" class="calc-btn" onclick="calcPress('6')">6</button>
+          <button type="button" class="calc-btn op" onclick="calcPress('+')">+</button>
+          <button type="button" class="calc-btn" onclick="calcPress('1')">1</button>
+          <button type="button" class="calc-btn" onclick="calcPress('2')">2</button>
+          <button type="button" class="calc-btn" onclick="calcPress('3')">3</button>
+          <button type="button" class="calc-btn eq" onclick="calcEquals()">=</button>
+          <button type="button" class="calc-btn" style="grid-column: span 2;" onclick="calcPress('0')">0</button>
+          <button type="button" class="calc-btn" onclick="calcPress('.')">.</button>
+          <button type="button" class="calc-btn op" onclick="calcPress('00')">00</button>
+        </div>
+      </div>
+      <div id="ratioTabPanel" style="display: none;">
+        <div class="ratio-scaler-box">
+          <label style="font-size: 0.82rem; font-weight: 700; display: block; margin-bottom: 6px;">Dry Ingredient Amount (ml, g, or cups):</label>
+          <div class="custom-cooker-row" style="margin-top: 0;">
+            <input id="ratioAmountInput" type="number" step="any" min="0" value="250" class="custom-cooker-input" style="flex: 1;" oninput="updateRatioScaler()">
+            <select id="ratioSelect" class="custom-cooker-input" onchange="updateRatioScaler()" aria-label="Liquid to dry ratio">
+              <option value="1">1:1</option>
+              <option value="1.25">1.25:1</option>
+              <option value="1.5">1.5:1</option>
+              <option value="1.75">1.75:1</option>
+              <option value="2" selected>2:1</option>
+              <option value="2.5">2.5:1</option>
+              <option value="3">3:1</option>
+              <option value="4">4:1</option>
+            </select>
+          </div>
+          <div id="ratioResult" class="ratio-result">💧 Liquid needed: 500</div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Cooker Calibration Modal -->
@@ -2038,6 +2230,226 @@
 
     function getItemId(item) {
       return `${item.category}|||${item.item}|||${item.subtype || ''}`;
+    }
+
+    // Built-in Kitchen Timer
+    let timerSeconds = 300;
+    let timerInterval = null;
+    let timerMinimized = false;
+
+    function formatTimerMMSS(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+    }
+
+    function playTimerChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        [880, 1046.5, 1318.5].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.16, ctx.currentTime + idx * 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.16 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.16);
+          osc.stop(ctx.currentTime + idx * 0.16 + 0.46);
+        });
+      } catch(e) {}
+    }
+
+    function updateTimerUI() {
+      const txt = formatTimerMMSS(timerSeconds);
+      const disp = document.getElementById("timerDisplay");
+      if (disp) {
+        disp.textContent = txt;
+        disp.classList.toggle("done", timerSeconds === 0 && timerInterval === null);
+      }
+      const startBtn = document.getElementById("timerStartBtn");
+      if (startBtn) startBtn.textContent = timerInterval !== null ? "⏸ Pause" : "▶ Start";
+      const pill = document.getElementById("miniTimerPill");
+      if (pill) {
+        pill.textContent = `⏱️ ${txt}`;
+        pill.style.display = timerMinimized ? "inline-flex" : "none";
+      }
+    }
+
+    function adjustTimer(deltaSec) {
+      timerSeconds = Math.max(0, timerSeconds + deltaSec);
+      updateTimerUI();
+    }
+
+    function toggleTimerRun() {
+      if (timerInterval !== null) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        updateTimerUI();
+        return;
+      }
+      if (timerSeconds <= 0) timerSeconds = 300;
+      timerInterval = setInterval(() => {
+        if (timerSeconds > 0) {
+          timerSeconds -= 1;
+          updateTimerUI();
+          if (timerSeconds === 0) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            updateTimerUI();
+            playTimerChime();
+          }
+        }
+      }, 1000);
+      updateTimerUI();
+    }
+
+    function resetTimer() {
+      if (timerInterval !== null) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      timerSeconds = 300;
+      updateTimerUI();
+    }
+
+    function openTimerModal() {
+      timerMinimized = false;
+      updateTimerUI();
+      document.getElementById("timer-modal").style.display = "flex";
+    }
+
+    function closeTimerModal() {
+      document.getElementById("timer-modal").style.display = "none";
+      if (timerInterval !== null) {
+        timerMinimized = true;
+        updateTimerUI();
+      }
+    }
+
+    function minimizeTimerModal() {
+      timerMinimized = true;
+      document.getElementById("timer-modal").style.display = "none";
+      updateTimerUI();
+    }
+
+    function onTimerBackdropClick(e) {
+      if (e.target.id === "timer-modal") closeTimerModal();
+    }
+
+    // Built-in Kitchen Calculator & Ratio Scaler
+    let calcExpr = "0";
+
+    function updateCalcDisplay() {
+      const d = document.getElementById("calcDisplay");
+      if (d) d.textContent = calcExpr;
+    }
+
+    function calcClear() {
+      calcExpr = "0";
+      updateCalcDisplay();
+    }
+
+    function calcBack() {
+      calcExpr = calcExpr.length > 1 ? calcExpr.slice(0, -1) : "0";
+      updateCalcDisplay();
+    }
+
+    function calcPress(ch) {
+      const ops = "+-*/";
+      if (calcExpr === "0" && !ops.includes(ch) && ch !== ".") {
+        calcExpr = ch === "00" ? "0" : ch;
+      } else if (ops.includes(ch) && ops.includes(calcExpr.slice(-1))) {
+        calcExpr = calcExpr.slice(0, -1) + ch;
+      } else {
+        calcExpr += ch;
+      }
+      updateCalcDisplay();
+    }
+
+    function evaluateArithmetic(expr) {
+      const tokens = expr.match(/\d+(?:\.\d+)?|[+\-*/]/g);
+      if (!tokens || tokens.join("") !== expr) return null;
+      const values = [];
+      const ops = [];
+      const prec = { "+": 1, "-": 1, "*": 2, "/": 2 };
+      function applyOp() {
+        const op = ops.pop();
+        const b = values.pop();
+        const a = values.pop();
+        if (a === undefined || b === undefined) return false;
+        if (op === "+") values.push(a + b);
+        else if (op === "-") values.push(a - b);
+        else if (op === "*") values.push(a * b);
+        else if (op === "/") {
+          if (b === 0) return false;
+          values.push(a / b);
+        }
+        return true;
+      }
+      for (const tok of tokens) {
+        if (tok in prec) {
+          while (ops.length && prec[ops[ops.length - 1]] >= prec[tok]) {
+            if (!applyOp()) return null;
+          }
+          ops.push(tok);
+        } else {
+          const num = parseFloat(tok);
+          if (!Number.isFinite(num)) return null;
+          values.push(num);
+        }
+      }
+      while (ops.length) {
+        if (!applyOp()) return null;
+      }
+      if (values.length !== 1 || !Number.isFinite(values[0])) return null;
+      return Math.round(values[0] * 100000) / 100000;
+    }
+
+    function calcEquals() {
+      const res = evaluateArithmetic(calcExpr);
+      calcExpr = res === null ? "Error" : String(res);
+      updateCalcDisplay();
+    }
+
+    function setCalcTab(tab) {
+      const isCalc = tab === "calc";
+      document.getElementById("calcTabPanel").style.display = isCalc ? "block" : "none";
+      document.getElementById("ratioTabPanel").style.display = isCalc ? "none" : "block";
+      document.getElementById("tabCalcBtn").classList.toggle("active", isCalc);
+      document.getElementById("tabRatioBtn").classList.toggle("active", !isCalc);
+      if (!isCalc) updateRatioScaler();
+    }
+
+    function updateRatioScaler() {
+      const amt = parseFloat((document.getElementById("ratioAmountInput") || {}).value);
+      const ratio = parseFloat((document.getElementById("ratioSelect") || {}).value);
+      const out = document.getElementById("ratioResult");
+      if (!out) return;
+      if (!Number.isFinite(amt) || amt < 0 || !Number.isFinite(ratio)) {
+        out.textContent = "💧 Liquid needed: —";
+        return;
+      }
+      const total = Math.round(amt * ratio * 100) / 100;
+      out.textContent = `💧 Liquid needed: ${total}`;
+    }
+
+    function openCalcModal() {
+      updateCalcDisplay();
+      updateRatioScaler();
+      document.getElementById("calc-modal").style.display = "flex";
+    }
+
+    function closeCalcModal() {
+      document.getElementById("calc-modal").style.display = "none";
+    }
+
+    function onCalcBackdropClick(e) {
+      if (e.target.id === "calc-modal") closeCalcModal();
     }
 
     // Note Modal

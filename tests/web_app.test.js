@@ -323,6 +323,30 @@ describe("Pressure Cooker Mobile/Web App", () => {
     expect(elements.get("autumnOpacityWrap").style.display).toBe("none");
   });
 
+  it("adjusts built-in kitchen timer (-1m, +1m, +5m) and evaluates calculator math safely", () => {
+    const { context, elements } = loadMobileAppContext();
+    expect(context.formatTimerMMSS(300)).toBe("05:00");
+    context.adjustTimer(-60);
+    expect(elements.get("timerDisplay").textContent).toBe("04:00");
+    context.adjustTimer(60);
+    expect(elements.get("timerDisplay").textContent).toBe("05:00");
+    context.adjustTimer(300);
+    expect(elements.get("timerDisplay").textContent).toBe("10:00");
+    context.adjustTimer(-9999);
+    expect(elements.get("timerDisplay").textContent).toBe("00:00");
+
+    expect(context.evaluateArithmetic("12+3*4")).toBe(24);
+    expect(context.evaluateArithmetic("10/4")).toBe(2.5);
+    expect(context.evaluateArithmetic("5/0")).toBeNull();
+
+    context.calcPress("2");
+    context.calcPress("5");
+    context.calcPress("*");
+    context.calcPress("2");
+    context.calcEquals();
+    expect(elements.get("calcDisplay").textContent).toBe("50");
+  });
+
   it("contains responsive background, cooker modal, scroll arrows, root TV scaling, and no legacy innerHTML clears", () => {
     const mobileHtml = fs.readFileSync(MOBILE_HTML_PATH, "utf-8");
     const tvHtml = fs.readFileSync(TV_HTML_PATH, "utf-8");
