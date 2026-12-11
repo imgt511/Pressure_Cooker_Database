@@ -1278,6 +1278,18 @@ def main():
       width: auto;
       max-width: calc(100vw - 32px);
     }}
+    @keyframes timerRingPulse {{
+      0%, 100% {{ transform: scale(1); box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.55); }}
+      50% {{ transform: scale(1.06); box-shadow: 0 0 0 10px rgba(225, 29, 72, 0); }}
+    }}
+    .mini-timer-pill.ringing {{
+      border-color: #ef4444;
+    }}
+    @media (prefers-reduced-motion: no-preference) {{
+      .mini-timer-pill.ringing {{
+        animation: timerRingPulse 0.9s ease-in-out infinite;
+      }}
+    }}
     .mini-calc-pill {{
       right: auto;
       left: 16px;
@@ -1595,6 +1607,7 @@ def main():
         <button type="button" class="timer-adj-btn" onclick="adjustTimer(300)">+5m</button>
       </div>
       <div class="timer-ctrl-row">
+        <button type="button" id="timerStopAlarmBtn" class="btn-save-note" style="display: none;" onclick="stopTimerAlarm()">🔕 Stop Alarm</button>
         <button type="button" id="timerStartBtn" class="btn-save-note" onclick="toggleTimerRun()">▶ Start</button>
         <button type="button" class="timer-adj-btn" onclick="resetTimer()">↺ Reset</button>
         <button type="button" class="timer-adj-btn" onclick="minimizeTimerModal()">🗕 Minimize</button>
@@ -2339,6 +2352,10 @@ def main():
     let timerSeconds = 300;
     let timerInterval = null;
     let timerMinimized = false;
+    let sharedAudioCtx = null;
+    let alarmInterval = null;
+    let alarmRingCount = 0;
+    const ALARM_MAX_RINGS = 14;
 
     function formatTimerMMSS(sec) {{
       const s = Math.max(0, Math.floor(sec));
@@ -2347,42 +2364,97 @@ def main():
       return `${{String(m).padStart(2, "0")}}:${{String(r).padStart(2, "0")}}`;
     }}
 
-    function playTimerChime() {{
+    function getAlarmGainForRing(ringIndex) {{
+      const idx = Math.max(0, Math.min(7, ringIndex));
+      return Math.round((0.25 + (0.60 * idx) / 7) * 1000) / 1000;
+    }}
+
+    function unlockTimerAudio() {{
       try {{
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
-        const ctx = new AudioCtx();
+        if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+        if (sharedAudioCtx.state === "suspended" && typeof sharedAudioCtx.resume === "function") {{
+          sharedAudioCtx.resume().catch(() => {{}});
+        }}
+      }} catch(e) {{}}
+    }}
+
+    function playTimerChime(gainLevel = 0.25) {{
+      try {{
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+        const ctx = sharedAudioCtx;
+        if (ctx.state === "suspended" && typeof ctx.resume === "function") {{
+          ctx.resume().catch(() => {{}});
+        }}
         [880, 1046.5, 1318.5].forEach((freq, idx) => {{
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
-          osc.type = "sine";
+          osc.type = "triangle";
           osc.frequency.value = freq;
-          gain.gain.setValueAtTime(0.16, ctx.currentTime + idx * 0.16);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.16 + 0.45);
+          gain.gain.setValueAtTime(gainLevel, ctx.currentTime + idx * 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.16 + 0.55);
           osc.connect(gain);
           gain.connect(ctx.destination);
           osc.start(ctx.currentTime + idx * 0.16);
-          osc.stop(ctx.currentTime + idx * 0.16 + 0.46);
+          osc.stop(ctx.currentTime + idx * 0.16 + 0.56);
         }});
       }} catch(e) {{}}
     }}
 
+    function stopTimerAlarm() {{
+      if (alarmInterval !== null) {{
+        clearInterval(alarmInterval);
+        alarmInterval = null;
+      }}
+      alarmRingCount = 0;
+      updateTimerUI();
+    }}
+
+    function startTimerAlarm() {{
+      stopTimerAlarm();
+      alarmRingCount = 0;
+      playTimerChime(getAlarmGainForRing(alarmRingCount));
+      alarmRingCount += 1;
+      alarmInterval = setInterval(() => {{
+        if (alarmRingCount >= ALARM_MAX_RINGS) {{
+          stopTimerAlarm();
+          return;
+        }}
+        playTimerChime(getAlarmGainForRing(alarmRingCount));
+        alarmRingCount += 1;
+      }}, 2500);
+      updateTimerUI();
+    }}
+
     function updateTimerUI() {{
       const txt = formatTimerMMSS(timerSeconds);
+      const isRinging = alarmInterval !== null;
       const disp = document.getElementById("timerDisplay");
       if (disp) {{
         disp.textContent = txt;
         disp.classList.toggle("done", timerSeconds === 0 && timerInterval === null);
       }}
+      const stopBtn = document.getElementById("timerStopAlarmBtn");
+      if (stopBtn) stopBtn.style.display = isRinging ? "inline-flex" : "none";
       const startBtn = document.getElementById("timerStartBtn");
-      if (startBtn) startBtn.textContent = timerInterval !== null ? "⏸ Pause" : "▶ Start";
+      if (startBtn) {{
+        startBtn.style.display = isRinging ? "none" : "inline-flex";
+        startBtn.textContent = timerInterval !== null ? "⏸ Pause" : "▶ Start";
+      }}
       const pill = document.getElementById("miniTimerPill");
       const pillBtn = document.getElementById("miniTimerBtn");
-      if (pillBtn) pillBtn.textContent = `⏱️ ${{txt}}`;
-      if (pill) pill.style.display = timerMinimized ? "inline-flex" : "none";
+      if (pillBtn) pillBtn.textContent = isRinging ? `🔔 ${{txt}}` : `⏱️ ${{txt}}`;
+      if (pill) {{
+        pill.style.display = timerMinimized ? "inline-flex" : "none";
+        pill.classList.toggle("ringing", isRinging);
+      }}
     }}
 
     function dismissMiniTimer() {{
+      stopTimerAlarm();
       if (timerInterval !== null) {{
         clearInterval(timerInterval);
         timerInterval = null;
@@ -2392,17 +2464,20 @@ def main():
     }}
 
     function adjustTimer(deltaSec) {{
+      stopTimerAlarm();
       timerSeconds = Math.max(0, timerSeconds + deltaSec);
       updateTimerUI();
     }}
 
     function toggleTimerRun() {{
+      stopTimerAlarm();
       if (timerInterval !== null) {{
         clearInterval(timerInterval);
         timerInterval = null;
         updateTimerUI();
         return;
       }}
+      unlockTimerAudio();
       if (timerSeconds <= 0) timerSeconds = 300;
       timerInterval = setInterval(() => {{
         if (timerSeconds > 0) {{
@@ -2411,8 +2486,7 @@ def main():
           if (timerSeconds === 0) {{
             clearInterval(timerInterval);
             timerInterval = null;
-            updateTimerUI();
-            playTimerChime();
+            startTimerAlarm();
           }}
         }}
       }}, 1000);
@@ -2420,6 +2494,7 @@ def main():
     }}
 
     function resetTimer() {{
+      stopTimerAlarm();
       if (timerInterval !== null) {{
         clearInterval(timerInterval);
         timerInterval = null;

@@ -351,6 +351,10 @@ describe("Pressure Cooker Mobile/Web App", () => {
     expect(context.parseTimerInput("1.5")).toBe(90);
     expect(context.parseTimerInput("bad")).toBeNull();
 
+    expect(context.getAlarmGainForRing(0)).toBe(0.25);
+    expect(context.getAlarmGainForRing(7)).toBe(0.85);
+    expect(context.getAlarmGainForRing(11)).toBe(0.85);
+
     context.document.getElementById("ratioAmountInput").value = "250";
     context.document.getElementById("ratioCustomInput").value = "1.9";
     context.onCustomRatioInput();
